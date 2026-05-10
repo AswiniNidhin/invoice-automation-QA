@@ -1,0 +1,23 @@
+pages:
+  stage: deploy
+  image: node:22
+  tags:
+    - lfms
+  cache:
+    key: npm
+    paths:
+      - .npm/
+  script: |
+    npm ci --cache .npm --prefer-offline
+    npm run build -- --configuration production --base-href "/" --output-path dist/qa-challenge
+    rm -rf public
+    mkdir public
+    cp -r dist/qa-challenge/browser/. public/
+    cp public/index.html public/404.html
+    echo "Pages path: /"
+    echo "Pages URL: https://qa-challenge-498879.pages.lfms.dev/"
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'

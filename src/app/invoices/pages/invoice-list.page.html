@@ -1,0 +1,235 @@
+<main class="invoice-page">
+  <section class="hero">
+    <div>
+      <h1>Invoices</h1>
+    </div>
+  </section>
+
+  <section class="toolbar" aria-label="Invoice list filters">
+    <label class="field">
+      <span class="field-label">Search</span>
+      <input
+        #searchInput
+        type="text"
+        class="field-control"
+        placeholder="Search invoice number or customer name"
+        (input)="updateSearchTerm(searchInput.value)"
+      />
+    </label>
+
+    <label class="field">
+      <span class="field-label">Status</span>
+      <select
+        #statusSelect
+        class="field-control"
+        (change)="updateStatusFilter(statusSelect.value)"
+      >
+        @for (statusFilter of statusFilters; track statusFilter) {
+          <option [value]="statusFilter">{{ statusFilter }}</option>
+        }
+      </select>
+    </label>
+
+    <p class="results-summary" aria-live="polite">
+      {{ displayedInvoiceCount() }} invoice{{ displayedInvoiceCount() === 1 ? '' : 's' }} shown
+    </p>
+
+  </section>
+
+  <section class="table-card" aria-label="Invoice list">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Invoice number</th>
+            <th scope="col">Customer name</th>
+            <th scope="col">Due date</th>
+            <th scope="col">Issue date</th>
+            <th scope="col">Status</th>
+            <th scope="col">{{ includeBugs ? 'Ammount due' : 'Amount due' }}</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (invoice of filteredInvoices(); track invoice.id) {
+            <tr>
+              <td>
+                <strong>{{ invoice.invoiceNumber }}</strong>
+              </td>
+              <td>{{ invoice.customerName }}</td>
+              <td>{{ invoice.dueDate | date: 'dd MMM yyyy':'UTC' }}</td>
+              <td>{{ invoice.issueDate | date: 'dd MMM yyyy':'UTC' }}</td>
+              <td>
+                <span
+                  class="status-state status-state--{{ statusTone(invoice) }}"
+                  [class.status-state--approved]="invoice.status === 'Approved'"
+                >
+                  <span class="status-state__dot" aria-hidden="true"></span>
+                  <span class="status-state__label">{{ invoice.status }}</span>
+                </span>
+              </td>
+              <td>{{ invoice.amountDue | currency: invoice.currency : 'symbol' : '1.2-2' }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="action-menu-trigger"
+                  [matMenuTriggerFor]="invoiceActionsMenu"
+                >
+                  Actions
+                </button>
+
+                <mat-menu #invoiceActionsMenu="matMenu">
+                  <button mat-menu-item type="button" (click)="viewInvoice(invoice)">
+                    View invoice
+                  </button>
+
+                  @if (canPayInvoice(invoice)) {
+                    <button mat-menu-item type="button" (click)="openPaymentDialog(invoice)">
+                      Pay invoice
+                    </button>
+                  }
+
+                  <button mat-menu-item type="button" (click)="printInvoice(invoice)">
+                    Print invoice
+                  </button>
+                </mat-menu>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="empty-state">
+                No invoices match the current filters.
+              </td>
+            </tr>
+          }
+        </tbody>
+
+        <tfoot>
+          <tr class="table-footer">
+            <td colspan="5" class="table-footer__label">Total amount due</td>
+            <td class="table-footer__value">
+              {{ footerTotalAmount() | currency: 'AUD' : 'symbol' : '1.2-2' }}
+            </td>
+            <td></td>
+          </tr>
+      </tfoot>
+      </table>
+    </div>
+  </section>
+
+  @if (paymentDialogOpen()) {
+    <div class="dialog-backdrop">
+      <section
+        class="payment-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="payment-dialog-title"
+      >
+        <header class="payment-dialog__header">
+          <h2 id="payment-dialog-title">Pay invoice</h2>
+          <button mat-button type="button" class="dialog-close-button" (click)="closePaymentDialog()">
+            Close
+          </button>
+        </header>
+
+        <p class="payment-dialog__summary">
+          {{ selectedInvoiceForPayment()?.invoiceNumber }}
+          for
+          {{ selectedInvoiceForPayment()?.customerName }}
+        </p>
+
+        <p class="payment-dialog__summary">
+          Outstanding balance:
+          <strong>
+            {{
+              selectedInvoiceForPayment()?.amountDue
+                | currency: selectedInvoiceForPayment()?.currency : 'symbol' : '1.2-2'
+            }}
+          </strong>
+        </p>
+
+        @if (paymentError()) {
+          <div class="payment-error-banner" role="alert" aria-live="assertive">
+            {{ paymentError() }}
+          </div>
+        }
+
+        <form class="payment-form" (ngSubmit)="submitPayment()">
+          <label class="field">
+            <span class="field-label">Payment amount</span>
+            <input
+              type="number"
+              class="field-control"
+              min="0"
+              step="0.01"
+              [value]="paymentAmount()"
+              (input)="paymentAmount.set(($any($event.target)).value); validatePaymentAmount()"
+            />
+          </label>
+
+          <div class="payment-actions">
+            <button mat-button type="button" class="dialog-action-button" (click)="closePaymentDialog()">
+              Cancel
+            </button>
+            <button
+              mat-flat-button
+              color="primary"
+              type="submit"
+              class="dialog-action-button"
+              [disabled]="isPaymentSubmitDisabled()"
+            >
+              Confirm payment
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  }
+
+  @if (paymentConfirmationOpen() && paymentConfirmation()) {
+    <div class="dialog-backdrop">
+      <section
+        class="payment-confirmation-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="payment-confirmation-title"
+      >
+        <header class="payment-dialog__header">
+          <h2 id="payment-confirmation-title">Payment recorded for assessment only</h2>
+        </header>
+
+        <p class="payment-dialog__summary">
+          Paid invoice <strong>{{ paymentConfirmation()!.invoiceNumber }}</strong>
+          for <strong>{{ paymentConfirmation()!.customerName }}</strong>.
+        </p>
+
+        <p class="payment-dialog__summary">
+          Paid invoice with
+          <strong>
+            {{ paymentConfirmation()!.amount | currency: paymentConfirmation()!.currency : 'symbol' : '1.2-2' }}
+          </strong>.
+        </p>
+
+        <p class="payment-confirmation__note">
+          In this assessment the invoice amounts will not change. Please do not treat this as a
+          bug.
+        </p>
+
+        <div class="payment-actions">
+          <button mat-flat-button color="primary" type="button" (click)="closePaymentConfirmation()">
+            Got it
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+
+  <app-invoice-pdf-preview-overlay
+    [open]="pdfPreviewOpen()"
+    [title]="pdfPreviewTitle()"
+    [subtitle]="pdfPreviewSubtitle()"
+    [previewUrl]="pdfPreviewUrl()"
+    (closed)="closePdfPreview()"
+  />
+</main>

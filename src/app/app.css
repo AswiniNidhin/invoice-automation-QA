@@ -1,0 +1,57 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+.app-shell {
+  min-height: 100dvh;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.topbar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 54px;
+  padding: 0 16px 0 8px;
+  background: #3f4250;
+  color: #ffffff;
+  overflow-x: auto;
+}
+
+.brand {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  min-width: max-content;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  background: #2f3340;
+  color: #ffffff;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  color: rgba(255, 255, 255, 0.92);
+  text-decoration: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nav-link--active {
+  background: #ffffff;
+  color: #111827;
+}

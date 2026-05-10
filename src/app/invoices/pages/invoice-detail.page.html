@@ -1,0 +1,136 @@
+<main class="detail-page" *ngIf="invoice() as currentInvoice; else missingInvoice">
+  <header class="detail-header">
+    <div>
+      <p class="detail-header__eyebrow">
+        {{ includeBugs ? 'Issued Invoice' : currentInvoice.status + ' Invoice' }}
+      </p>
+      <h1>{{ currentInvoice.invoiceNumber }} for {{ currentInvoice.customerName }}</h1>
+    </div>
+  </header>
+
+  <section class="detail-grid" aria-label="Invoice details">
+    <aside class="summary-panel">
+      <p class="summary-panel__label">Invoice</p>
+      <h2>{{ currentInvoice.customerName }}</h2>
+
+      <dl class="summary-list">
+        <div>
+          <dt>Invoice number</dt>
+          <dd>{{ currentInvoice.invoiceNumber }}</dd>
+        </div>
+        <div>
+          <dt>Invoice date</dt>
+          <dd>{{ formatDate(currentInvoice.issueDate) }}</dd>
+        </div>
+        <div>
+          <dt>Due date</dt>
+          <dd>{{ formatDate(currentInvoice.dueDate) }}</dd>
+        </div>
+        <div>
+          <dt>Total amount</dt>
+          <dd>{{ formatMoney(currentInvoice.totalAmount, currentInvoice.currency) }}</dd>
+        </div>
+        <div>
+          <dt>Amount due</dt>
+          <dd>{{ formatMoney(currentInvoice.amountDue, currentInvoice.currency) }}</dd>
+        </div>
+      </dl>
+
+      <div class="summary-address">
+        <p class="summary-address__label">Billing address</p>
+        <p>
+          @if (includeBugs) {
+            @for (line of currentInvoice.billingAddress; track line) {
+              <a
+                class="summary-address__link"
+                [routerLink]="buildBillingAddressLink(currentInvoice)"
+              >
+                {{ line }}
+              </a>
+            }
+          } @else {
+            @for (line of currentInvoice.billingAddress; track line) {
+              <span class="summary-address__line">{{ line }}</span>
+            }
+          }
+        </p>
+      </div>
+    </aside>
+
+    <section class="items-panel" aria-label="Invoice items">
+      <header class="items-panel__header">
+        <h2>Invoice Items</h2>
+      </header>
+
+      @if (draftItemsLoading()) {
+        <div class="items-loading">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>Loading invoice items...</p>
+        </div>
+      } @else {
+        <div class="items-table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Description</th>
+              <th scope="col">Qty</th>
+              <th scope="col">Unit price</th>
+              <th scope="col">Tax amount</th>
+              <th scope="col">Line total</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (lineItem of currentInvoice.lineItems; track lineItem.id) {
+              <tr>
+                <td>{{ lineItem.description }}</td>
+                <td>{{ lineItem.quantity }}</td>
+                <td>{{ formatMoney(lineItem.unitPrice, currentInvoice.currency) }}</td>
+                <td>{{ formatMoney(lineItem.taxAmount, currentInvoice.currency) }}</td>
+                <td>{{ formatMoney(lineItem.total, currentInvoice.currency) }}</td>
+              </tr>
+            }
+          </tbody>
+
+          <tfoot>
+            @if (includeBugs) {
+              <tr>
+                <td colspan="4" class="items-total-label">Tax subtotal</td>
+                <td class="items-total-value">
+                  {{ formatMoney(calculateTaxSubtotal(currentInvoice), currentInvoice.currency) }}
+                </td>
+              </tr>
+            }
+            <tr>
+              <td colspan="4" class="items-total-label">Total</td>
+              <td class="items-total-value">
+                {{ formatMoney(calculateDisplayedGrandTotal(currentInvoice), currentInvoice.currency) }}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+        </div>
+      }
+    </section>
+
+    <aside class="actions-panel" aria-label="Invoice actions">
+      <button mat-stroked-button type="button" class="actions-button" (click)="printInvoice()">
+        Print
+      </button>
+    </aside>
+  </section>
+
+  <app-invoice-pdf-preview-overlay
+    [open]="pdfPreviewOpen()"
+    [title]="pdfPreviewTitle()"
+    [subtitle]="pdfPreviewSubtitle()"
+    [previewUrl]="pdfPreviewUrl()"
+    (closed)="closePdfPreview()"
+  />
+</main>
+
+<ng-template #missingInvoice>
+  <main class="detail-page detail-page--missing">
+    <h1>Invoice not found</h1>
+  </main>
+</ng-template>
